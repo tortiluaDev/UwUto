@@ -64,6 +64,26 @@ const listings = useQuery({
           >, {{ user.data.value.student_group }}</span
         >
       </p>
+      <p v-if="user.data.value.campus" class="muted">
+        <Icon name="pin" :size="16" /> {{ user.data.value.campus }}
+      </p>
+      <div
+        v-if="user.data.value.interests.length"
+        class="interest-list"
+        aria-label="Интересы"
+      >
+        <span
+          v-for="categoryId in user.data.value.interests"
+          :key="categoryId"
+          class="tag"
+        >
+          {{
+            meta.data.value?.categories.find(
+              (category) => category.id === categoryId,
+            )?.name
+          }}
+        </span>
+      </div>
       <p v-if="user.data.value.bio" class="description">
         {{ user.data.value.bio }}
       </p>

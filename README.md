@@ -22,7 +22,7 @@ make demo      # API, миграции, администратор и явные
 make frontend # Vite; откройте адрес из вывода команды
 ```
 
-Демонстрационные студенты: `anya@demo.uwuto.local`, `maks@demo.uwuto.local`, `dasha@demo.uwuto.local`, `ilya@demo.uwuto.local`. Общий пароль только для этих демоаккаунтов: `UwutoDemo123!`.
+Демонстрационные студенты: `anya@demo.uwuto.local`, `maks@demo.uwuto.local`, `dasha@demo.uwuto.local`, `ilya@demo.uwuto.local`. Общий пароль только для этих демоаккаунтов: `UwutoDemo123!`. Всего подготовлено 9 вымышленных профилей и 18 объявлений. После запуска `make demo` загрузите иллюстрированные аватары командой `make demo-avatars`. Подробнее: `demo/README.md`.
 
 Для обычной базы без демонстрационных студентов используйте `make backend`. `make demo` запускается повторно без дублирования примеров. Данные сохраняются в `backend/data/uwuto.db`, фотографии — в Docker volume `uwuto_minio_data`.
 

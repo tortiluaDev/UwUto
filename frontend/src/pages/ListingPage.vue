@@ -117,9 +117,14 @@ const close = useMutation({
       <RouterLink
         :to="`/users/${query.data.value.author_id}`"
         class="author-panel"
-        ><span class="avatar small-avatar">{{
-          query.data.value.author_name[0]
-        }}</span>
+        ><span class="avatar small-avatar">
+          <img
+            v-if="author.data.value?.avatar_key"
+            :src="media(author.data.value.avatar_key)"
+            :alt="query.data.value.author_name"
+          />
+          <span v-else>{{ query.data.value.author_name[0] }}</span>
+        </span>
         <div>
           <strong>{{ query.data.value.author_name }}</strong>
           <p class="rating">

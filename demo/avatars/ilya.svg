@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256" role="img" aria-label="Вымышленный персонаж: Илья Ковалёв">
+<rect width="256" height="256" rx="48" fill="#DBF1E7"/>
+<circle cx="206" cy="48" r="17" fill="white" opacity=".55"/>
+<circle cx="43" cy="176" r="9" fill="white" opacity=".55"/>
+<circle cx="79" cy="100" r="21" fill="#3C312E"/><circle cx="88" cy="77" r="22" fill="#3C312E"/><circle cx="108" cy="59" r="23" fill="#3C312E"/><circle cx="136" cy="57" r="25" fill="#3C312E"/><circle cx="163" cy="73" r="23" fill="#3C312E"/><circle cx="180" cy="96" r="20" fill="#3C312E"/>
+<path d="M40 256v-24c0-35 33-49 63-49h50c30 0 63 14 63 49v24" fill="#4D8A71"/>
+<path d="M106 173h44v30c0 20-44 20-44 0z" fill="#D3A27F"/>
+<path d="M106 179c9 12 33 12 44 0v10c-12 12-32 12-44 0z" fill="#A66F58" opacity=".18"/>
+<circle cx="78" cy="126" r="12" fill="#D3A27F"/><circle cx="178" cy="126" r="12" fill="#D3A27F"/>
+<ellipse cx="128" cy="124" rx="49" ry="62" fill="#D3A27F"/>
+<circle cx="85" cy="95" r="17" fill="#3C312E"/><circle cx="101" cy="77" r="18" fill="#3C312E"/><circle cx="123" cy="70" r="19" fill="#3C312E"/><circle cx="145" cy="76" r="19" fill="#3C312E"/><circle cx="164" cy="91" r="18" fill="#3C312E"/>
+<g fill="none" stroke="#3C312E" stroke-width="4" stroke-linecap="round"><path d="M97 111q10-6 20-1"/><path d="M140 110q9-5 18 2"/></g>
+<g fill="#2D333E"><circle cx="108" cy="126" r="3.5"/><circle cx="148" cy="126" r="3.5"/></g>
+<g fill="#D97F83" opacity=".24"><ellipse cx="94" cy="142" rx="10" ry="6"/><ellipse cx="162" cy="142" rx="10" ry="6"/></g>
+<path d="M129 128l-4 13h8" fill="none" stroke="#AA735E" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<path d="M117 154q11 10 23 0" fill="none" stroke="#925E56" stroke-width="3.5" stroke-linecap="round"/>
+
+<path d="M93 190q35 42 70 0" fill="none" stroke="white" stroke-width="6" opacity=".8"/>
+<path d="M62 248v-18m132 18v-18" fill="none" stroke="white" stroke-width="4" opacity=".25" stroke-linecap="round"/>
+</svg>

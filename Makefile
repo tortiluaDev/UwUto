@@ -1,4 +1,4 @@
-.PHONY: setup storage backend frontend demo build test check stop migrate-up migrate-down
+.PHONY: setup storage backend frontend demo demo-avatars build test check stop migrate-up migrate-down
 setup:
 	./scripts/setup.sh
 storage:
@@ -7,6 +7,8 @@ backend:
 	./scripts/backend.sh
 demo:
 	./scripts/backend.sh -seed-demo
+demo-avatars:
+	python3 scripts/upload-demo-avatars.py
 frontend:
 	cd frontend && npm run dev -- --host 127.0.0.1
 build:

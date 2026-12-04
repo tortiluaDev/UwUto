@@ -1,0 +1,56 @@
+[
+  {
+    "alias": "anya",
+    "name": "Аня Соколова",
+    "email": "anya@demo.uwuto.local",
+    "file": "anya.png"
+  },
+  {
+    "alias": "maks",
+    "name": "Максим Волков",
+    "email": "maks@demo.uwuto.local",
+    "file": "maks.png"
+  },
+  {
+    "alias": "dasha",
+    "name": "Даша Миронова",
+    "email": "dasha@demo.uwuto.local",
+    "file": "dasha.png"
+  },
+  {
+    "alias": "ilya",
+    "name": "Илья Ковалёв",
+    "email": "ilya@demo.uwuto.local",
+    "file": "ilya.png"
+  },
+  {
+    "alias": "sonya",
+    "name": "Софья Лебедева",
+    "email": "sonya@demo.uwuto.local",
+    "file": "sonya.png"
+  },
+  {
+    "alias": "nikita",
+    "name": "Никита Орлов",
+    "email": "nikita@demo.uwuto.local",
+    "file": "nikita.png"
+  },
+  {
+    "alias": "alina",
+    "name": "Алина Ким",
+    "email": "alina@demo.uwuto.local",
+    "file": "alina.png"
+  },
+  {
+    "alias": "kirill",
+    "name": "Кирилл Морозов",
+    "email": "kirill@demo.uwuto.local",
+    "file": "kirill.png"
+  },
+  {
+    "alias": "lena",
+    "name": "Елена Новикова",
+    "email": "lena@demo.uwuto.local",
+    "file": "lena.png"
+  }
+]
