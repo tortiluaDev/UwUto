@@ -19,7 +19,7 @@ Production URL должен открываться без страницы Verce
 
 ```sh
 sudo install -d -o "$USER" /srv/uwuto
-git clone git@github.com:rechi-brand/UwUto.git /srv/uwuto
+git clone git@github.com:tortiluaDev/UwUto.git /srv/uwuto
 cd /srv/uwuto/backend
 mkdir -p ../work
 CGO_ENABLED=0 go build -o ../work/uwuto ./cmd/server

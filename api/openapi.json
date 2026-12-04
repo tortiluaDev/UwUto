@@ -3939,7 +3939,6 @@
             },
             "required": [
               "type",
-              "request_id",
               "code",
               "error"
             ],

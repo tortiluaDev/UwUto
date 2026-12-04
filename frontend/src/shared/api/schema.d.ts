@@ -3230,7 +3230,7 @@ export interface components {
         } | {
             /** @enum {string} */
             type: "error";
-            request_id: string;
+            request_id?: string;
             code: string;
             error: string;
         } | {
