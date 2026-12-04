@@ -30,6 +30,7 @@ func (a *API) createConversation(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	a.publishConversationChanged(r.Context(), current(r).ID, v.ID)
 	respond(w, 201, v)
 }
 func (a *API) messages(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +64,7 @@ func (a *API) sendMessage(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	a.publishMessage(r.Context(), current(r).ID, v)
 	respond(w, 201, v)
 }
 func (a *API) createReview(w http.ResponseWriter, r *http.Request) {
@@ -84,5 +86,6 @@ func (a *API) createReview(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	a.publishConversationChanged(r.Context(), current(r).ID, id)
 	respond(w, 201, v)
 }

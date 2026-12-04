@@ -97,8 +97,7 @@ func (r *Repository) Messages(ctx context.Context, userID, conversationID int64)
 	if err != nil {
 		return items, err
 	}
-	_, err = r.db.ExecContext(ctx, "UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL", time.Now().UTC().Format(time.RFC3339Nano), conversationID, userID)
-	return items, err
+	return items, nil
 }
 func (r *Repository) SendMessage(ctx context.Context, userID, conversationID int64, body string) (domain.Message, error) {
 	if _, err := conversationParticipant(ctx, r.db, conversationID, userID); err != nil {
@@ -147,4 +146,30 @@ func (r *Repository) CreateReview(ctx context.Context, userID, conversationID in
 		return v, err
 	}
 	return v, tx.Commit()
+}
+
+func (r *Repository) ConversationPeer(ctx context.Context, userID, conversationID int64) (int64, error) {
+	return conversationParticipant(ctx, r.db, conversationID, userID)
+}
+func (r *Repository) ReadMessagesThrough(ctx context.Context, userID, conversationID, throughID int64) (domain.ReadReceipt, error) {
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return domain.ReadReceipt{}, err
+	}
+	defer tx.Rollback()
+	if _, err = conversationParticipant(ctx, tx, conversationID, userID); err != nil {
+		return domain.ReadReceipt{}, err
+	}
+	var count int
+	if err = tx.QueryRowContext(ctx, "SELECT COUNT(*) FROM messages WHERE conversation_id=? AND id=?", conversationID, throughID).Scan(&count); err != nil {
+		return domain.ReadReceipt{}, err
+	}
+	if count != 1 {
+		return domain.ReadReceipt{}, service.Invalid("сообщение не найдено в этом диалоге")
+	}
+	receipt := domain.ReadReceipt{ConversationID: conversationID, ReaderID: userID, ThroughID: throughID, ReadAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	if _, err = tx.ExecContext(ctx, "UPDATE messages SET read_at=? WHERE conversation_id=? AND sender_id<>? AND id<=? AND read_at IS NULL", receipt.ReadAt, conversationID, userID, throughID); err != nil {
+		return domain.ReadReceipt{}, err
+	}
+	return receipt, tx.Commit()
 }

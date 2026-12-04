@@ -81,7 +81,7 @@ func (a *API) media(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	if !current(r).Verified && u.OwnerID != current(r).ID {
+	if a.config.RequireStudentVerification && !current(r).Verified && u.OwnerID != current(r).ID {
 		failure(w, domain.ErrForbidden)
 		return
 	}

@@ -15,14 +15,20 @@ import (
 
 func setup(t *testing.T) (*http.Client, string, *service.Service) {
 	t.Helper()
+	return setupWithVerification(t, true)
+}
+func setupWithVerification(t *testing.T, required bool) (*http.Client, string, *service.Service) {
+	t.Helper()
 	repo, err := sqlite.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { repo.Close() })
 	svc := service.New(repo, nil)
-	server := httptest.NewServer(httpapi.New(svc, httpapi.Config{}))
+	handler := httpapi.New(svc, httpapi.Config{RequireStudentVerification: required})
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
+	t.Cleanup(handler.Close)
 	jar, _ := cookiejar.New(nil)
 	return &http.Client{Jar: jar}, server.URL, svc
 }

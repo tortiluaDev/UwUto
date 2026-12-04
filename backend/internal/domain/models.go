@@ -16,26 +16,28 @@ type Named struct {
 	Name string `json:"name"`
 }
 type Meta struct {
-	Faculties  []Named `json:"faculties"`
-	Categories []Named `json:"categories"`
+	VerificationRequired bool    `json:"verification_required"`
+	Faculties            []Named `json:"faculties"`
+	Categories           []Named `json:"categories"`
 }
 type User struct {
-	ID                 int64   `json:"id"`
-	Email              string  `json:"email,omitempty"`
-	Name               string  `json:"name"`
-	FacultyID          int64   `json:"faculty_id"`
-	StudentGroup       string  `json:"student_group"`
-	Bio                string  `json:"bio"`
-	Campus             string  `json:"campus"`
-	AvatarKey          string  `json:"avatar_key"`
-	AvatarURL          string  `json:"avatar_url"`
-	Role               string  `json:"role"`
-	Verified           bool    `json:"verified"`
-	Interests          []int64 `json:"interests"`
-	Rating             float64 `json:"rating"`
-	ReviewCount        int64   `json:"review_count"`
-	VerificationStatus string  `json:"verification_status"`
-	VerificationReason string  `json:"verification_reason"`
+	VerificationRequired bool    `json:"verification_required"`
+	ID                   int64   `json:"id"`
+	Email                string  `json:"email,omitempty"`
+	Name                 string  `json:"name"`
+	FacultyID            int64   `json:"faculty_id"`
+	StudentGroup         string  `json:"student_group"`
+	Bio                  string  `json:"bio"`
+	Campus               string  `json:"campus"`
+	AvatarKey            string  `json:"avatar_key"`
+	AvatarURL            string  `json:"avatar_url"`
+	Role                 string  `json:"role"`
+	Verified             bool    `json:"verified"`
+	Interests            []int64 `json:"interests"`
+	Rating               float64 `json:"rating"`
+	ReviewCount          int64   `json:"review_count"`
+	VerificationStatus   string  `json:"verification_status"`
+	VerificationReason   string  `json:"verification_reason"`
 }
 type Credentials struct {
 	Email    string `json:"email"`
@@ -137,4 +139,12 @@ type Upload struct {
 	OwnerID     int64  `json:"-"`
 	ContentType string `json:"-"`
 	Size        int64  `json:"-"`
+}
+
+// ReadReceipt is an explicit acknowledgement of the messages actually displayed.
+type ReadReceipt struct {
+	ConversationID int64  `json:"conversation_id"`
+	ReaderID       int64  `json:"reader_id"`
+	ThroughID      int64  `json:"through_id"`
+	ReadAt         string `json:"read_at"`
 }
