@@ -1,17 +1,36 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, onMounted, onScopeDispose, ref } from "vue";
 import { useMe, useMeta } from "../shared/api/queries";
 import { useRoute } from "vue-router";
+import { provideChatRealtime } from "../features/chat/model/realtime";
 const me = useMe();
-useMeta();
+const meta = useMeta();
 const route = useRoute();
+const activeChatId = computed(() =>
+  route.path.startsWith("/chats/") ? Number(route.params.id) || 0 : 0,
+);
+provideChatRealtime(me.data, activeChatId);
 const ready = computed(() => !me.isPending.value);
 const allowed = computed(
   () =>
     route.path === "/auth" ||
     route.path === "/profile" ||
+    (me.data.value && !me.data.value.verification_required) ||
     me.data.value?.verified ||
     me.data.value?.role === "admin",
+);
+const viewportHeight = ref(window.visualViewport?.height || window.innerHeight);
+function resizeViewport() {
+  viewportHeight.value = window.visualViewport?.height || window.innerHeight;
+}
+onMounted(() =>
+  window.visualViewport?.addEventListener("resize", resizeViewport),
+);
+onScopeDispose(() =>
+  window.visualViewport?.removeEventListener("resize", resizeViewport),
+);
+const verificationRequired = computed(
+  () => meta.data.value?.verification_required ?? true,
 );
 const nav = [
   { to: "/", icon: "search", label: "Лента" },
@@ -22,7 +41,11 @@ const nav = [
 ];
 </script>
 <template>
-  <div class="mobile-app">
+  <div
+    class="mobile-app"
+    :class="{ 'chat-open': !!activeChatId && allowed }"
+    :style="{ '--chat-viewport-height': `${viewportHeight}px` }"
+  >
     <a class="skip-link" href="#content">К содержимому</a>
     <header class="top-header">
       <RouterLink to="/" class="brand" aria-label="UwUto — на главную"
@@ -46,7 +69,11 @@ const nav = [
             >Войти или зарегистрироваться</RouterLink
           >
           <p class="muted small">
-            Объявления и чаты доступны проверенным студентам.
+            {{
+              verificationRequired
+                ? "Объявления и чаты доступны проверенным студентам."
+                : "Зарегистрируйся и начни общаться сразу."
+            }}
           </p></template
         ><template v-else
           ><h2>Остался один шаг</h2>
@@ -59,7 +86,14 @@ const nav = [
           ></template
         >
         <div class="welcome-points">
-          <p><Icon name="check" /> Только проверенные студенты</p>
+          <p>
+            <Icon name="check" />
+            {{
+              verificationRequired
+                ? "Только проверенные студенты"
+                : "Знакомства и помощь в ДГТУ"
+            }}
+          </p>
           <p><Icon name="check" /> Бесплатно или за твою цену</p>
           <p><Icon name="check" /> Встречайтесь прямо в вузе</p>
         </div>

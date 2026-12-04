@@ -4,9 +4,12 @@ import { useRoute } from "vue-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/vue-query";
 import { api } from "../shared/api/client";
 import { useMe } from "../shared/api/queries";
+import { useChatRealtime } from "../features/chat/model/realtime";
 const route = useRoute(),
   me = useMe(),
   qc = useQueryClient();
+const realtime = useChatRealtime();
+const readError = ref("");
 const id = computed(() => Number(route.params.id) || 0);
 const body = ref(""),
   reviewOpen = ref(false),
@@ -16,16 +19,16 @@ const body = ref(""),
 const conversations = useQuery({
   queryKey: ["conversations"],
   queryFn: api.conversations,
-  refetchInterval: 10000,
 });
 const current = computed(() =>
   conversations.data.value?.find((c) => c.id === id.value),
 );
 const messages = useQuery({
   queryKey: computed(() => ["messages", id.value]),
-  queryFn: () => api.messages(id.value),
+  queryFn: () => realtime.history(id.value),
   enabled: computed(() => !!id.value),
-  refetchInterval: 3000,
+  staleTime: 0,
+  refetchOnMount: "always",
 });
 watch(
   () => messages.data.value?.length,
@@ -42,13 +45,16 @@ watch(id, () => {
   reviewOpen.value = false;
 });
 const send = useMutation({
-  mutationFn: () => api.send(id.value, body.value.trim()),
-  onSuccess: async () => {
-    body.value = "";
-    await Promise.all([
-      qc.invalidateQueries({ queryKey: ["messages", id.value] }),
-      qc.invalidateQueries({ queryKey: ["conversations"] }),
-    ]);
+  mutationFn: ({
+    conversationId,
+    text,
+  }: {
+    conversationId: number;
+    text: string;
+  }) => realtime.send(conversationId, text),
+  onSuccess: (_, sent) => {
+    if (id.value === sent.conversationId && body.value.trim() === sent.text)
+      body.value = "";
   },
 });
 const review = useMutation({
@@ -59,6 +65,49 @@ const review = useMutation({
     await qc.invalidateQueries();
   },
 });
+watch(
+  [
+    () => messages.data.value,
+    () => messages.isFetching.value,
+    id,
+    realtime.connected,
+    realtime.visible,
+  ],
+  async () => {
+    if (
+      !realtime.connected.value ||
+      !realtime.visible.value ||
+      !id.value ||
+      messages.isFetching.value
+    )
+      return;
+    await nextTick();
+    const shown = messages.data.value || [];
+    const unread = shown.filter(
+      (message) => message.sender_id !== me.data.value?.id && !message.read_at,
+    );
+    if (!unread.length) return;
+    try {
+      await realtime.markRead(
+        id.value,
+        Math.max(...shown.map((message) => message.id)),
+      );
+      readError.value = "";
+    } catch (error) {
+      readError.value = (error as Error).message;
+    }
+  },
+  { flush: "post" },
+);
+const connectionLabel = computed(
+  () =>
+    ({
+      connected: "На связи",
+      connecting: "Подключаем чат…",
+      reconnecting: "Восстанавливаем соединение…",
+      offline: "Нет соединения",
+    })[realtime.status.value],
+);
 const time = (s: string) =>
   new Intl.DateTimeFormat("ru-RU", {
     hour: "2-digit",
@@ -66,10 +115,11 @@ const time = (s: string) =>
   }).format(new Date(s));
 </script>
 <template>
-  <section class="page chats">
+  <section class="page chats" :class="{ 'active-chat': !!id }">
     <template v-if="!id"
       ><h1>Сообщения</h1>
       <p class="muted">От знакомства до общей идеи — один диалог.</p>
+      <p class="connection-status" role="status">{{ connectionLabel }}</p>
       <AsyncState
         :loading="conversations.isPending.value"
         :error="conversations.error.value"
@@ -111,17 +161,17 @@ const time = (s: string) =>
           >Договоритесь о встрече в знакомом корпусе ДГТУ.</span
         >
       </div>
-      <AsyncState
-        :loading="messages.isPending.value"
-        :error="messages.error.value"
-        @retry="messages.refetch()"
-      />
       <div
         ref="messageList"
         class="messages"
         aria-live="polite"
         aria-label="Переписка"
       >
+        <AsyncState
+          :loading="messages.isPending.value"
+          :error="messages.error.value"
+          @retry="messages.refetch()"
+        />
         <p
           v-if="!messages.isPending.value && !messages.data.value?.length"
           class="muted small centered"
@@ -143,69 +193,88 @@ const time = (s: string) =>
           >
         </div>
       </div>
-      <form class="message-form" @submit.prevent="send.mutate()">
-        <textarea
-          v-model="body"
-          required
-          maxlength="4000"
-          rows="1"
-          aria-label="Сообщение"
-          placeholder="Написать сообщение…"
-        ></textarea
-        ><button
-          class="button"
-          :disabled="!body.trim() || send.isPending.value"
-          aria-label="Отправить"
+      <div class="chat-composer">
+        <p
+          class="connection-status"
+          :class="{ offline: !realtime.connected.value }"
+          role="status"
         >
-          <Icon name="send" />
-        </button>
-      </form>
-      <p v-if="send.error.value" class="inline-error" role="alert">
-        {{ send.error.value.message }}
-      </p>
-      <button
-        v-if="current?.can_review && !current.reviewed"
-        class="button secondary"
-        @click="reviewOpen = !reviewOpen"
-      >
-        Оставить отзыв
-      </button>
-      <p v-else-if="current?.reviewed" class="small success">
-        Твой отзыв опубликован
-      </p>
-      <p v-else class="small muted">
-        Отзыв будет доступен после ответа собеседника.
-      </p>
-      <form
-        v-if="reviewOpen"
-        class="form review-form"
-        @submit.prevent="review.mutate()"
-      >
-        <h3>Как прошло общение?</h3>
-        <p class="small muted">
-          Переписка подтверждает контакт, но не выполнение услуги.
+          {{ connectionLabel }}
         </p>
-        <label
-          >Оценка<select v-model.number="rating">
-            <option v-for="n in 5" :key="n" :value="n">{{ n }} из 5</option>
-          </select></label
-        ><label
-          >Отзыв<textarea
-            v-model="reviewBody"
-            rows="3"
+        <form
+          class="message-form"
+          @submit.prevent="
+            send.mutate({ conversationId: id, text: body.trim() })
+          "
+        >
+          <textarea
+            v-model="body"
             required
-            minlength="3"
-            maxlength="2000"
-            placeholder="Расскажи о своём опыте"
-          ></textarea>
-        </label>
-        <p v-if="review.error.value" class="inline-error" role="alert">
-          {{ review.error.value.message }}
+            maxlength="4000"
+            rows="1"
+            aria-label="Сообщение"
+            placeholder="Написать сообщение…"
+          ></textarea
+          ><button
+            class="button"
+            :disabled="
+              !body.trim() || send.isPending.value || !realtime.connected.value
+            "
+            aria-label="Отправить"
+          >
+            <Icon name="send" />
+          </button>
+        </form>
+        <p v-if="send.error.value" class="inline-error" role="alert">
+          {{ send.error.value.message }}
         </p>
-        <button class="button" :disabled="review.isPending.value">
-          Опубликовать отзыв
+        <p v-if="readError" class="inline-error" role="alert">
+          {{ readError }}
+        </p>
+        <button
+          v-if="current?.can_review && !current.reviewed"
+          class="button secondary"
+          @click="reviewOpen = !reviewOpen"
+        >
+          Оставить отзыв
         </button>
-      </form></template
+        <p v-else-if="current?.reviewed" class="small success">
+          Твой отзыв опубликован
+        </p>
+        <p v-else class="small muted">
+          Отзыв будет доступен после ответа собеседника.
+        </p>
+        <form
+          v-if="reviewOpen"
+          class="form review-form"
+          @submit.prevent="review.mutate()"
+        >
+          <h3>Как прошло общение?</h3>
+          <p class="small muted">
+            Переписка подтверждает контакт, но не выполнение услуги.
+          </p>
+          <label
+            >Оценка<select v-model.number="rating">
+              <option v-for="n in 5" :key="n" :value="n">{{ n }} из 5</option>
+            </select></label
+          ><label
+            >Отзыв<textarea
+              v-model="reviewBody"
+              rows="3"
+              required
+              minlength="3"
+              maxlength="2000"
+              placeholder="Расскажи о своём опыте"
+            ></textarea>
+          </label>
+          <p v-if="review.error.value" class="inline-error" role="alert">
+            {{ review.error.value.message }}
+          </p>
+          <button class="button" :disabled="review.isPending.value">
+            Опубликовать отзыв
+          </button>
+        </form>
+      </div></template
     >
   </section>
 </template>

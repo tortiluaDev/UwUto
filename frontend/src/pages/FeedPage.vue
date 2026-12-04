@@ -45,7 +45,14 @@ function category(id?: number) {
       <div>
         <strong>Умеешь? Помоги.</strong>
         <p>Нужна помощь? Здесь свои.</p>
-        <span><Icon name="shield" :size="14" /> Проверенные студенты ДГТУ</span>
+        <span
+          ><Icon name="shield" :size="14" />
+          {{
+            meta.data.value?.verification_required
+              ? "Проверенные студенты ДГТУ"
+              : "Помощь и знакомства в ДГТУ"
+          }}</span
+        >
       </div>
       <div class="banner-art"><span>✦</span><span>☺</span><span>✦</span></div>
     </div>
