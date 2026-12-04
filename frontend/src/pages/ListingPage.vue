@@ -133,8 +133,8 @@ const close = useMutation({
               >({{ author.data.value.review_count }})</span
             >
           </p>
-          <span class="verified"
-            ><Icon name="shield" :size="13" /> Студент ДГТУ</span
+          <span v-if="author.data.value?.verified" class="verified"
+            ><Icon name="shield" :size="13" /> Студент проверен</span
           >
         </div>
         <Icon name="arrow" /></RouterLink

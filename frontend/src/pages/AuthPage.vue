@@ -58,7 +58,7 @@ const submit = useMutation({
           v-model="form.name"
           required
           minlength="2"
-          maxlength="100"
+          maxlength="80"
           autocomplete="name"
           placeholder="Как тебя зовут?" /></label
       ><label
@@ -74,10 +74,10 @@ const submit = useMutation({
           v-model="form.password"
           required
           type="password"
-          :minlength="mode === 'register' ? 8 : 1"
+          :minlength="mode === 'register' ? 10 : 1"
           maxlength="72"
           :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
-          placeholder="Не меньше 8 символов" /></label
+          placeholder="Не меньше 10 символов" /></label
       ><template v-if="mode === 'register'"
         ><label
           >Факультет<select v-model="form.faculty_id" required>
@@ -96,7 +96,7 @@ const submit = useMutation({
             maxlength="40"
             placeholder="Например, ИВТ-21"
         /></label>
-        <p class="small muted">
+        <p v-if="meta.data.value?.verification_required" class="small muted">
           После регистрации нужно показать студенческий администратору при
           личной встрече.
         </p></template

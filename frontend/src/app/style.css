@@ -1271,3 +1271,109 @@ svg {
     scroll-behavior: auto !important;
   }
 }
+
+/* The active conversation owns the viewport. Only its history scrolls. */
+.mobile-app.chat-open {
+  display: flex;
+  flex-direction: column;
+  height: var(--chat-viewport-height, 100dvh);
+  min-height: 0;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+.chat-open > .top-header {
+  flex-shrink: 0;
+}
+.chat-open > #content {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.chat-open > .bottom-nav {
+  position: relative;
+  left: auto;
+  transform: none;
+  flex-shrink: 0;
+}
+.chats.active-chat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding-bottom: 0;
+}
+.active-chat > .back-link {
+  flex-shrink: 0;
+  margin-bottom: 10px;
+}
+.active-chat > .chat-heading,
+.active-chat > .chat-tip {
+  flex-shrink: 0;
+}
+.active-chat .chat-heading {
+  padding-bottom: 9px;
+}
+.active-chat .chat-heading a:last-child {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.active-chat .messages {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-composer {
+  flex-shrink: 0;
+  background: #fff;
+  padding: 8px 0 7px;
+  border-top: 1px solid var(--line);
+}
+.chat-composer .message-form {
+  margin-bottom: 6px;
+}
+.chat-composer .message-form textarea {
+  max-height: 90px;
+}
+.chat-composer > .small {
+  margin: 4px 0;
+  font-size: 11px;
+}
+.chat-composer > .secondary {
+  min-height: 34px;
+  padding: 7px;
+  font-size: 12px;
+}
+.chat-composer .review-form {
+  max-height: min(300px, calc(var(--chat-viewport-height, 100dvh) * 0.32));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-top: 10px;
+  gap: 12px;
+}
+.connection-status {
+  font-size: 11px;
+  color: #74848e;
+  margin: 0 0 7px;
+}
+.connection-status.offline {
+  color: #a26d26;
+}
+@media (max-height: 600px) {
+  .chat-open > .top-header {
+    padding-top: 9px;
+    padding-bottom: 7px;
+  }
+  .active-chat > .chat-tip {
+    display: none;
+  }
+  .active-chat .chat-heading {
+    padding-bottom: 5px;
+  }
+  .active-chat > .back-link {
+    margin-bottom: 5px;
+  }
+}

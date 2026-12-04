@@ -40,7 +40,13 @@ watch(
 const mine = useQuery({
   queryKey: computed(() => ["listings", "mine", me.data.value?.id]),
   queryFn: () => api.listings({ author_id: me.data.value!.id }),
-  enabled: computed(() => !!me.data.value?.verified),
+  enabled: computed(
+    () =>
+      !!me.data.value &&
+      (!me.data.value.verification_required ||
+        me.data.value.verified ||
+        me.data.value.role === "admin"),
+  ),
 });
 const save = useMutation({
   mutationFn: () => api.saveProfile(form),
@@ -111,7 +117,10 @@ async function avatar(e: Event) {
           >
         </div>
       </div>
-      <div v-if="!me.data.value.verified" class="verification-box">
+      <div
+        v-if="me.data.value.verification_required && !me.data.value.verified"
+        class="verification-box"
+      >
         <h3>
           {{
             me.data.value.verification_status === "pending"
@@ -144,6 +153,9 @@ async function avatar(e: Event) {
           {{ verify.error.value.message }}
         </p>
       </div>
+      <p v-if="!me.data.value.verification_required" class="muted small">
+        Проверка студентов пока отключена.
+      </p>
       <RouterLink
         v-if="me.data.value.role === 'admin'"
         class="admin-link"
@@ -156,7 +168,7 @@ async function avatar(e: Event) {
             v-model="form.name"
             required
             minlength="2"
-            maxlength="100" /></label
+            maxlength="80" /></label
         ><label
           >Email<input
             :value="me.data.value.email"
@@ -189,7 +201,8 @@ async function avatar(e: Event) {
             maxlength="2000"
             placeholder="Что умеешь и чему хочешь научиться?"
           ></textarea></label
-        ><label v-if="me.data.value.verified"
+        ><label
+          v-if="!me.data.value.verification_required || me.data.value.verified"
           >Фотография профиля<input
             type="file"
             accept="image/jpeg,image/png,image/webp"
@@ -220,7 +233,12 @@ async function avatar(e: Event) {
           {{ save.isPending.value ? "Сохраняем…" : "Сохранить профиль" }}
         </button>
       </form>
-      <template v-if="me.data.value.verified"
+      <template
+        v-if="
+          !me.data.value.verification_required ||
+          me.data.value.verified ||
+          me.data.value.role === 'admin'
+        "
         ><h2 class="section-heading">Мои объявления</h2>
         <AsyncState
           :loading="mine.isPending.value"
