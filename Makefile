@@ -10,11 +10,13 @@ demo:
 frontend:
 	cd frontend && npm run dev -- --host 127.0.0.1
 build:
+	mkdir -p work
 	cd frontend && npm run build
 	cd backend && go build -o ../work/uwuto ./cmd/server
 test:
 	cd backend && go test ./...
 check: test
+	cd frontend && npm run check
 	cd frontend && npm run build
 migrate-up:
 	./scripts/backend.sh -migrate up

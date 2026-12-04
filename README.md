@@ -1,4 +1,4 @@
-# Uwuto
+# UwUto
 
 Мобильный MVP обмена услугами между студентами ДГТУ. Студент может предложить услугу, найти исполнителя, бесплатно собрать портфолио, договориться о встрече в вузе и оставить отзыв после взаимной переписки.
 
@@ -22,7 +22,11 @@ make demo      # API, миграции, администратор и явные
 make frontend # Vite; откройте адрес из вывода команды
 ```
 
+Демонстрационные студенты: `anya@demo.uwuto.local`, `maks@demo.uwuto.local`, `dasha@demo.uwuto.local`, `ilya@demo.uwuto.local`. Общий пароль только для этих демоаккаунтов: `UwutoDemo123!`.
+
 Для обычной базы без демонстрационных студентов используйте `make backend`. `make demo` запускается повторно без дублирования примеров. Данные сохраняются в `backend/data/uwuto.db`, фотографии — в Docker volume `uwuto_minio_data`.
+
+Установка использует отдельный npm-кеш `work/npm-cache`, чтобы не зависеть от прав на глобальный кеш.
 
 Локальные случайные пароли создаются `make setup` в `.env`, который исключён из Git. Вход администратора: значение `ADMIN_EMAIL`, пароль: `ADMIN_PASSWORD`. `.env.example` содержит только шаблон. Справочники создаются миграциями.
 
@@ -54,6 +58,7 @@ backend/cmd/server           точка входа и конфигурация
 backend/internal/domain      модели
 backend/internal/service     сценарии и интерфейсы репозиториев
 backend/internal/repository  адаптер SQLite
+backend/internal/objectstore адаптер MinIO
 backend/internal/httpapi     chi, cookie, валидация запросов
 backend/migrations           SQL Goose с Up и Down
 frontend/src/app             сборка приложения и провайдеры

@@ -11,5 +11,5 @@ if [ ! -f .env ]; then
   echo 'Создан .env со случайными локальными паролями. Пароль администратора указан в ADMIN_PASSWORD.'
 fi
 (cd backend && go mod download)
-(cd frontend && npm ci)
+(cd frontend && npm ci --cache ../work/npm-cache --no-audit --no-fund)
 echo 'Зависимости установлены. Запуск: make storage, make demo, make frontend (два терминала).'
