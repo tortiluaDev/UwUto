@@ -7,7 +7,7 @@
 
 ## 1. Фронтенд в Vercel
 
-Импортируйте приватный GitHub-репозиторий, разрешив Vercel доступ к нему. Параметры проекта: Root Directory `frontend`, Framework `Vite`, Node.js `22.x`, Install Command `npm ci`, Build Command `npm run build`, Output Directory `dist`. Это отдельный проект монорепозитория. [Monorepos](https://vercel.com/docs/monorepos), [Vite](https://vercel.com/docs/frameworks/frontend/vite).
+Импортируйте GitHub-репозиторий tortiluaDev/UwUto, разрешив Vercel доступ к нему. Параметры проекта: Root Directory `frontend`, Framework `Vite`, Node.js `22.x`, Install Command `npm ci`, Build Command `npm run build`, Output Directory `dist`. Это отдельный проект монорепозитория. [Monorepos](https://vercel.com/docs/monorepos), [Vite](https://vercel.com/docs/frameworks/frontend/vite).
 
 `frontend/vercel.json` уже содержит fallback в `/index.html` для Vue Router. Типы API закоммичены, их генерация при деплое не требуется. Сохраните стабильный Production URL вида `PROJECT.vercel.app`; замените им шаблон ниже. [SPA deep links](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas).
 
@@ -15,11 +15,11 @@ Production URL должен открываться без страницы Verce
 
 ## 2. Бэкенд и MinIO на Linux VPS
 
-Нужны Git-доступ к приватному репозиторию, Go 1.27+, Docker Compose и Caddy. Ниже замените GitHub URL, домен и все пароли; команды выполняются обычным пользователем с `sudo`.
+Нужны Git, Go 1.27+, Docker Compose и Caddy. Ниже замените GitHub URL, домен и все пароли; команды выполняются обычным пользователем с `sudo`.
 
 ```sh
 sudo install -d -o "$USER" /srv/uwuto
-git clone git@github.com:tortiluaDev/UwUto.git /srv/uwuto
+git clone https://github.com/tortiluaDev/UwUto.git /srv/uwuto
 cd /srv/uwuto/backend
 mkdir -p ../work
 CGO_ENABLED=0 go build -o ../work/uwuto ./cmd/server
