@@ -8,6 +8,8 @@ import (
 )
 
 type ChatRepository interface {
+	ConversationPeer(context.Context, int64, int64) (int64, error)
+	ReadMessagesThrough(context.Context, int64, int64, int64) (domain.ReadReceipt, error)
 	Conversations(context.Context, int64) ([]domain.Conversation, error)
 	CreateConversation(context.Context, int64, int64) (domain.Conversation, error)
 	Messages(context.Context, int64, int64) ([]domain.Message, error)
@@ -28,4 +30,14 @@ func (s *Service) CreateReview(ctx context.Context, userID, conversationID int64
 		return domain.Review{}, Invalid("оценка 1–5, отзыв 1–2000 символов")
 	}
 	return s.repo.CreateReview(ctx, userID, conversationID, rating, body)
+}
+
+func (s *Service) ConversationPeer(ctx context.Context, userID, conversationID int64) (int64, error) {
+	return s.repo.ConversationPeer(ctx, userID, conversationID)
+}
+func (s *Service) ReadMessagesThrough(ctx context.Context, userID, conversationID, throughID int64) (domain.ReadReceipt, error) {
+	if conversationID < 1 || throughID < 1 {
+		return domain.ReadReceipt{}, Invalid("неверная граница прочтения")
+	}
+	return s.repo.ReadMessagesThrough(ctx, userID, conversationID, throughID)
 }

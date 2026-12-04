@@ -22,14 +22,17 @@ import (
 )
 
 type Config struct {
-	SecureCookie bool
-	WebDir       string
+	RequireStudentVerification bool
+	SecureCookie               bool
+	WebDir                     string
 }
 type API struct {
 	service  *service.Service
 	config   Config
 	mu       sync.Mutex
 	attempts map[string]attempt
+	router   http.Handler
+	chat     *chatHub
 }
 type attempt struct {
 	count int
@@ -41,8 +44,8 @@ func current(r *http.Request) domain.User {
 	u, _ := r.Context().Value(userKey{}).(domain.User)
 	return u
 }
-func New(s *service.Service, c Config) http.Handler {
-	a := &API{service: s, config: c, attempts: map[string]attempt{}}
+func New(s *service.Service, c Config) *API {
+	a := &API{service: s, config: c, attempts: map[string]attempt{}, chat: newChatHub()}
 	r := chi.NewRouter()
 	r.Use(middleware.Recoverer, middleware.RequestID, a.security)
 	r.Get("/api/health", func(w http.ResponseWriter, r *http.Request) { respond(w, 200, map[string]string{"status": "ok"}) })
@@ -59,6 +62,7 @@ func New(s *service.Service, c Config) http.Handler {
 		r.Get("/api/media/*", a.media)
 		r.Group(func(r chi.Router) {
 			r.Use(a.verified)
+			r.Get("/api/chat/ws", a.chatSocket)
 			r.Get("/api/listings", a.listings)
 			r.Post("/api/listings", a.saveListing)
 			r.Get("/api/listings/{id}", a.listing)
@@ -97,7 +101,8 @@ func New(s *service.Service, c Config) http.Handler {
 		}
 		http.ServeFile(w, r, file)
 	})
-	return r
+	a.router = r
+	return a
 }
 func (a *API) security(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -138,7 +143,7 @@ func (a *API) auth(next http.Handler) http.Handler {
 }
 func (a *API) verified(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !current(r).Verified {
+		if a.config.RequireStudentVerification && !current(r).Verified {
 			failure(w, fmtForbidden("дождитесь очной проверки студенческого"))
 			return
 		}
@@ -236,6 +241,7 @@ func (a *API) meta(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
+	m.VerificationRequired = a.config.RequireStudentVerification
 	respond(w, 200, m)
 }
 func (a *API) register(w http.ResponseWriter, r *http.Request) {
@@ -254,7 +260,7 @@ func (a *API) register(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setCookie(w, token)
-	respond(w, 201, u)
+	a.respondUser(w, 201, u)
 }
 func (a *API) login(w http.ResponseWriter, r *http.Request) {
 	if a.rateLimited(r) {
@@ -272,7 +278,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.setCookie(w, token)
-	respond(w, 200, u)
+	a.respondUser(w, 200, u)
 }
 func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 	if c, err := r.Cookie("uwuto_session"); err == nil {
@@ -280,11 +286,12 @@ func (a *API) logout(w http.ResponseWriter, r *http.Request) {
 			failure(w, err)
 			return
 		}
+		a.chat.closeSession(c.Value)
 	}
 	http.SetCookie(w, &http.Cookie{Name: "uwuto_session", Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.config.SecureCookie, SameSite: http.SameSiteLaxMode})
 	respond(w, 204, nil)
 }
-func (a *API) me(w http.ResponseWriter, r *http.Request) { respond(w, 200, current(r)) }
+func (a *API) me(w http.ResponseWriter, r *http.Request) { a.respondUser(w, 200, current(r)) }
 func (a *API) profile(w http.ResponseWriter, r *http.Request) {
 	u0 := current(r)
 	in := domain.ProfileInput{Name: u0.Name, FacultyID: u0.FacultyID, StudentGroup: u0.StudentGroup, Bio: u0.Bio, Campus: u0.Campus, AvatarKey: u0.AvatarKey, Interests: u0.Interests}
@@ -297,7 +304,10 @@ func (a *API) profile(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	respond(w, 200, u)
+	if a.config.RequireStudentVerification && !u.Verified {
+		a.chat.closeUser(u.ID)
+	}
+	a.respondUser(w, 200, u)
 }
 func (a *API) verification(w http.ResponseWriter, r *http.Request) {
 	v, err := a.service.RequestVerification(r.Context(), current(r).ID)
@@ -345,5 +355,13 @@ func (a *API) decide(w http.ResponseWriter, r *http.Request) {
 		failure(w, err)
 		return
 	}
-	respond(w, 200, u)
+	if a.config.RequireStudentVerification && !u.Verified {
+		a.chat.closeUser(u.ID)
+	}
+	a.respondUser(w, 200, u)
+}
+
+func (a *API) respondUser(w http.ResponseWriter, status int, u domain.User) {
+	u.VerificationRequired = a.config.RequireStudentVerification
+	respond(w, status, u)
 }

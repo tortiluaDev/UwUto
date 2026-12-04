@@ -160,7 +160,7 @@ func (a *API) user(w http.ResponseWriter, r *http.Request) {
 	}
 	u.Email = ""
 	u.VerificationReason = ""
-	respond(w, 200, u)
+	a.respondUser(w, 200, u)
 }
 func (a *API) reviews(w http.ResponseWriter, r *http.Request) {
 	id, err := pathID(r)
