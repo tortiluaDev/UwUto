@@ -2,11 +2,47 @@ package sqlite
 
 import (
 	"context"
+	_ "embed"
+	"encoding/json"
+	"fmt"
+
 	"golang.org/x/crypto/bcrypt"
 )
 
-// SeedDemo is opt-in. It never runs as part of normal server startup.
+//go:embed demo_data.json
+var demoData []byte
+
+type demoUser struct {
+	Email     string `json:"email"`
+	Name      string `json:"name"`
+	Group     string `json:"group"`
+	Bio       string `json:"bio"`
+	Campus    string `json:"campus"`
+	Faculty   int    `json:"faculty"`
+	Interests []int  `json:"interests"`
+}
+type demoListing struct {
+	Email       string `json:"email"`
+	Kind        string `json:"kind"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Price       string `json:"price"`
+	Campus      string `json:"campus"`
+	Category    int    `json:"category"`
+	Amount      int64  `json:"amount"`
+}
+
+// SeedDemo is opt-in. The fictional accounts are not real user-test results.
+// Refresh their descriptions while preserving existing passwords, avatars,
+// verification decisions and any listings already edited by their owners.
 func (r *Repository) SeedDemo(ctx context.Context) error {
+	var data struct {
+		Users    []demoUser    `json:"users"`
+		Listings []demoListing `json:"listings"`
+	}
+	if err := json.Unmarshal(demoData, &data); err != nil {
+		return fmt.Errorf("decode demo fixture: %w", err)
+	}
 	hash, err := bcrypt.GenerateFromPassword([]byte("UwutoDemo123!"), bcrypt.DefaultCost)
 	if err != nil {
 		return err
@@ -16,30 +52,28 @@ func (r *Repository) SeedDemo(ctx context.Context) error {
 		return err
 	}
 	defer tx.Rollback()
-	users := []struct {
-		email, name, group, bio, campus string
-		faculty                         int
-	}{{"anya@demo.uwuto.local", "Аня Соколова", "ВИ-31", "Начинающий дизайнер. Собираю портфолио, люблю понятные интерфейсы.", "Главный корпус", 1}, {"maks@demo.uwuto.local", "Максим Волков", "ВИ-41", "Пишу на Go и Vue. Помогу разобраться с первым проектом.", "Корпус №7", 1}, {"dasha@demo.uwuto.local", "Даша Миронова", "ЭУ-22", "Объясняю математику простыми словами и помогаю с английским.", "Главный корпус", 3}, {"ilya@demo.uwuto.local", "Илья Ковалёв", "АД-21", "Фотографирую студенческие события. Делаю первые съёмки для портфолио.", "Главный корпус", 2}}
-	for _, u := range users {
-		if _, err = tx.ExecContext(ctx, `INSERT INTO users(email,password_hash,name,faculty_id,student_group,bio,campus,verified) VALUES(?,?,?,?,?,?,?,1) ON CONFLICT(email) DO NOTHING`, u.email, string(hash), u.name, u.faculty, u.group, u.bio, u.campus); err != nil {
+	for _, u := range data.Users {
+		_, err = tx.ExecContext(ctx, `INSERT INTO users(email,password_hash,name,faculty_id,student_group,bio,campus,verified) VALUES(?,?,?,?,?,?,?,1)
+   ON CONFLICT(email) DO UPDATE SET name=excluded.name,faculty_id=excluded.faculty_id,student_group=excluded.student_group,bio=excluded.bio,campus=excluded.campus`, u.Email, string(hash), u.Name, u.Faculty, u.Group, u.Bio, u.Campus)
+		if err != nil {
 			return err
 		}
-		if _, err = tx.ExecContext(ctx, `INSERT INTO student_verifications(user_id,status,reason) SELECT id,'approved','Демонстрационная учётная запись' FROM users u WHERE email=? AND NOT EXISTS(SELECT 1 FROM student_verifications WHERE user_id=u.id)`, u.email); err != nil {
+		_, err = tx.ExecContext(ctx, `INSERT INTO student_verifications(user_id,status,reason) SELECT id,'approved','Демонстрационная учётная запись' FROM users u WHERE email=? AND verified=1 AND NOT EXISTS(SELECT 1 FROM student_verifications WHERE user_id=u.id)`, u.Email)
+		if err != nil {
 			return err
 		}
-	}
-	listings := []struct {
-		email, kind, title, description, price, campus string
-		category                                       int
-		amount                                         int64
-	}{{users[0].email, "offer", "Сделаю дизайн сайта для портфолио", "Разработаю небольшой лендинг в Figma. Вместе обсудим задачу в главном корпусе, покажу макет и объясню решения. Первые проекты бесплатно.", "free", "Главный корпус", 2, 0}, {users[1].email, "offer", "Помогу разобраться с Go и Vue", "Разберём ошибки в твоём проекте, настроим API и подключим интерфейс. Не делаю работу за тебя: объясняю на понятных примерах. Встреча в корпусе №7.", "fixed", "Корпус №7", 1, 50000}, {users[2].email, "offer", "Объясню матан перед зачётом", "Разберём производные, интегралы и типовые задачи. Возьми свой список тем. Можно заниматься вдвоём в библиотеке университета.", "fixed", "Главный корпус", 3, 30000}, {users[3].email, "offer", "Портретная съёмка в университете", "Хочу пополнить портфолио живыми студенческими портретами. 30 минут съёмки, 10 обработанных фотографий. Договоримся о встрече в кампусе.", "free", "Главный корпус", 4, 0}, {users[0].email, "request", "Ищу разработчика для совместного проекта", "Есть макет студенческого сервиса. Ищу человека, который поможет собрать рабочий прототип на Vue. Обсудим роли и познакомимся на перемене.", "negotiable", "Главный корпус", 1, 0}, {users[2].email, "offer", "Практика разговорного английского", "Помогу заговорить увереннее: обсудим учёбу, работу и интересы. Подготовим короткую самопрезентацию для собеседования.", "fixed", "Главный корпус", 5, 25000}, {users[1].email, "request", "Нужен дизайнер презентации проекта", "Ищу помощь с оформлением 8–10 слайдов для защиты. Текст и структура готовы. Хотелось бы вместе обсудить оформление после пар.", "negotiable", "Корпус №7", 2, 0}, {users[3].email, "offer", "Помогу настроить ноутбук для учёбы", "Установим нужные программы, настроим редактор и резервное копирование. Встретимся в университете, покажу всё по шагам.", "free", "Главный корпус", 6, 0}}
-	for _, l := range listings {
-		if _, err = tx.ExecContext(ctx, `INSERT INTO listings(author_id,kind,title,description,category_id,price_mode,price_minor,campus) SELECT id,?,?,?,?,?,?,? FROM users u WHERE email=? AND NOT EXISTS(SELECT 1 FROM listings WHERE author_id=u.id AND title=?)`, l.kind, l.title, l.description, l.category, l.price, l.amount, l.campus, l.email, l.title); err != nil {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM user_interests WHERE user_id=(SELECT id FROM users WHERE email=?)`, u.Email); err != nil {
 			return err
+		}
+		for _, category := range u.Interests {
+			if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO user_interests(user_id,category_id) SELECT id,? FROM users WHERE email=?`, category, u.Email); err != nil {
+				return err
+			}
 		}
 	}
-	for _, c := range []int{1, 2, 3} {
-		if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO user_interests(user_id,category_id) SELECT id,? FROM users WHERE email=?`, c, users[0].email); err != nil {
+	for _, l := range data.Listings {
+		_, err = tx.ExecContext(ctx, `INSERT INTO listings(author_id,kind,title,description,category_id,price_mode,price_minor,campus) SELECT id,?,?,?,?,?,?,? FROM users u WHERE email=? AND NOT EXISTS(SELECT 1 FROM listings WHERE author_id=u.id AND title=?)`, l.Kind, l.Title, l.Description, l.Category, l.Price, l.Amount, l.Campus, l.Email, l.Title)
+		if err != nil {
 			return err
 		}
 	}
