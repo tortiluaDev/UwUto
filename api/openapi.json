@@ -3,7 +3,7 @@
   "info": {
     "title": "UwUto API",
     "version": "0.1.0",
-    "description": "Студенческий сервис ДГТУ. Cookie auth, JSON API. До очной проверки доступны только профиль и заявка. Отзывы требуют взаимной переписки, не подтверждают выполнение услуги."
+    "description": "Студенческий сервис ДГТУ. Cookie auth, JSON API. Сейчас регистрация свободная: проверка не обязательна (STUDENT_VERIFICATION_REQUIRED=false). Режим очной проверки можно включить настройкой. Отзывы требуют взаимной переписки, не подтверждают выполнение услуги."
   },
   "paths": {
     "/api/meta": {
@@ -28,11 +28,15 @@
                       "items": {
                         "$ref": "#/components/schemas/Named"
                       }
+                    },
+                    "verification_required": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "faculties",
-                    "categories"
+                    "categories",
+                    "verification_required"
                   ]
                 }
               }
@@ -2797,7 +2801,8 @@
               "type": "integer"
             }
           }
-        ]
+        ],
+        "description": "История последних 200 сообщений, без изменения статуса прочтения. Прочтение отправляется явной WS-командой messages.read с through_id последнего показанного сообщения."
       },
       "post": {
         "summary": "POST /api/conversations/{id}/messages",
@@ -3321,6 +3326,60 @@
           }
         ]
       }
+    },
+    "/api/chat/ws": {
+      "get": {
+        "summary": "WebSocket чата",
+        "description": "Cookie auth + same-origin. Статус проверенного студента требуется только при STUDENT_VERIFICATION_REQUIRED=true. После101 JSON-команды ChatCommand и события ChatEvent. См. api/chat-websocket.md.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "Switching Protocols"
+          },
+          "400": {
+            "description": "Некорректный handshake",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Нет сессии",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Не проверен либо недопустимый Origin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-websocket": {
+          "client": {
+            "$ref": "#/components/schemas/ChatCommand"
+          },
+          "server": {
+            "$ref": "#/components/schemas/ChatEvent"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3418,6 +3477,9 @@
           },
           "avatar_key": {
             "type": "string"
+          },
+          "verification_required": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -3434,7 +3496,8 @@
           "review_count",
           "verification_status",
           "verification_reason",
-          "avatar_key"
+          "avatar_key",
+          "verification_required"
         ]
       },
       "Listing": {
@@ -3747,6 +3810,209 @@
           "created_at",
           "faculty_id",
           "reason"
+        ]
+      },
+      "ChatCommand": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "message.send"
+                ]
+              },
+              "request_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "conversation_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              }
+            },
+            "required": [
+              "type",
+              "request_id",
+              "conversation_id",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "messages.read"
+                ]
+              },
+              "request_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "conversation_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "through_id": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "type",
+              "request_id",
+              "conversation_id",
+              "through_id"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ChatEvent": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ready"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ack"
+                ]
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "message": {
+                "$ref": "#/components/schemas/Message"
+              }
+            },
+            "required": [
+              "type",
+              "request_id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "error"
+                ]
+              },
+              "request_id": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "error": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "request_id",
+              "code",
+              "error"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "message.created"
+                ]
+              },
+              "message": {
+                "$ref": "#/components/schemas/Message"
+              }
+            },
+            "required": [
+              "type",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "messages.read"
+                ]
+              },
+              "conversation_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "reader_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "through_id": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "read_at": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "conversation_id",
+              "reader_id",
+              "through_id",
+              "read_at"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "conversations.changed"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          }
         ]
       }
     }
